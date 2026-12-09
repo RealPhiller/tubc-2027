@@ -35,3 +35,14 @@ input { width: 100%; padding: .5rem; border: 1px solid #b5a59d; border-radius: .
   .layout { grid-template-columns: 1fr; }
   #availability { grid-template-columns: 1fr 1fr; }
 }
+
+.layout { display: flex; flex-direction: column; }
+.layout section { width: 100%; }
+summary { cursor: pointer; color: #771a37; font-weight: 700; padding: .35rem; }
+.calendar, #dates nav { max-width: 28rem; margin-inline: auto; }
+select { font: inherit; background: white; padding: .52rem; border-radius: .45rem; border: 1px solid #b5a59d; }
+#admin { margin-bottom: 1rem; border-top: 4px solid #771a37; }
+#status:empty { display: none; }
+.times button { min-height: 44px; }
+#booking { max-width: 30rem; }
+main:has(#admin:not([hidden])) > h1 + p { display: none; }

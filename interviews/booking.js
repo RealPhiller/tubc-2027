@@ -74,6 +74,7 @@ function render() {
         selectedDay = key;
         selectedSlot = "";
         render();
+        byId("dates").open = false;
         byId("times").querySelector("button")?.focus();
       };
     }
@@ -96,7 +97,7 @@ function render() {
   if (!daily.length) {
     times.textContent = selectedDay ? "No times remain on this date." :
       [...days].some(day => day.startsWith(prefix)) ? "Select a date on the calendar." :
-      "No available times this month.";
+      open.length ? "Choose another date to see more times." : "No interviews are open for booking yet. Please check back later.";
   }
   booking.hidden = !submitting && !daily.some(slot => slot.id === selectedSlot);
 }
@@ -187,8 +188,9 @@ staff.onclick = async () => {
 onAuthStateChanged(auth, async user => {
   unsubscribeRoster?.();
   byId("admin").hidden = true;
+  document.querySelector("h1").textContent = "Book an interview";
   byId("roster").replaceChildren();
-  staff.textContent = user ? "Staff sign-out" : "Staff sign-in";
+  staff.textContent = user ? "Sign out" : "Admin sign-in";
   if (!user?.emailVerified || !user.email) return;
   try {
     const email = user.email.toLowerCase();
@@ -200,6 +202,7 @@ onAuthStateChanged(auth, async user => {
       return;
     }
     byId("admin").hidden = false;
+    document.querySelector("h1").textContent = "Interview schedule";
     unsubscribeRoster = onSnapshot(query(bookings, orderBy("start")), snapshot => {
       const items = snapshot.docs.map(item => {
         const { start, name, email } = item.data();
@@ -219,6 +222,24 @@ onAuthStateChanged(auth, async user => {
     status("Could not verify your staff access.");
   }
 });
+
+for (const field of [availability.elements.start, availability.elements.end]) {
+  for (let minutes = 0; minutes < 1440; minutes += 30) {
+    const value = String(Math.floor(minutes / 60)).padStart(2, "0") + ":" +
+      String(minutes % 60).padStart(2, "0");
+    field.add(new Option(value, value));
+  }
+}
+availability.elements.start.value = "09:00";
+availability.elements.end.value = "12:00";
+function updatePublishLabel() {
+  const minutes = value => Number(value.slice(0, 2)) * 60 + Number(value.slice(3));
+  const count = (minutes(availability.elements.end.value) - minutes(availability.elements.start.value)) / 30;
+  availability.querySelector("button").textContent = count > 0 ? "Publish up to " + count + " slots" : "Choose a later end time";
+  availability.querySelector("button").disabled = count <= 0;
+}
+availability.onchange = updatePublishLabel;
+updatePublishLabel();
 
 availability.onsubmit = async event => {
   event.preventDefault();
