@@ -93,7 +93,7 @@ function toast(msg){ const t=document.createElement("div"); t.className="toast";
 const fail = e => { console.error(e); toast(e && e.code==="permission-denied" ? "You don't have permission to change that." : "Couldn't save. Check your connection."); };
 
 // ---------- auto-update: reload when a newer version is deployed ----------
-const BUILD="b20261209a";
+const BUILD="b20261209b";
 async function checkUpdate(){ try{ const t=await (await fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"})).text(); const b=(t.match(/const BUILD="([^"]+)"/)||[])[1]; if(b && b!==BUILD && !sessionStorage.getItem("upd-"+b)){ sessionStorage.setItem("upd-"+b,"1"); location.replace(location.pathname+"?v="+b+location.hash); } }catch{} }
 checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); });
 const isAdmin = () => me?.role==="admin";
@@ -147,7 +147,7 @@ window.addEventListener("hashchange", ()=>{ route(); window.scrollTo(0,0); });
 // ---------- auth ----------
 const INAPP=/FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|TikTok|musical_ly|Twitter|Snapchat|LinkedInApp|GSA\/|; ?wv\)/i.test(navigator.userAgent);
 if(INAPP){ $("inapp").hidden=false; }
-$("inappcopy").onclick=async()=>{ const url=location.origin+location.pathname; try{ await navigator.clipboard.writeText(url); toast("Link copied. Paste it into Safari or Chrome."); }catch{ prompt("Copy this link:",url); } };
+$("inappcopy").onclick=async()=>{ const url=location.origin+location.pathname+location.search+location.hash; try{ await navigator.clipboard.writeText(url); toast("Link copied. Paste it into Safari or Chrome."); }catch{ prompt("Copy this link:",url); } };
 $("login").onclick = async ()=>{ $("lerr").textContent=""; try{ const pv=new GoogleAuthProvider(); pv.setCustomParameters({prompt:"select_account"}); await signInWithPopup(auth,pv); }catch(e){ $("lerr").textContent = e.code==="auth/popup-blocked" ? "Allow pop-ups for this site, then try again." : e.code==="auth/popup-closed-by-user"||e.code==="auth/cancelled-popup-request" ? "" : "Sign-in didn't finish. Try again, or open this page in Safari."; if(e.code!=="auth/popup-closed-by-user") $("inapp").hidden=false; } };
 $("out").onclick = $("out2").onclick = ()=>{ closeMenu(); closeUM(); signOut(auth); };
 
