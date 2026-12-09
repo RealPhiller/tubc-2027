@@ -24,6 +24,47 @@ service cloud.firestore {
     }
     function mine() { return dept() != '' && dept() in resource.data.get('depts', []); }
 
+    function interviewSlot(id) {
+      return /databases/$(database)/documents/interviewSlots/$(id);
+    }
+
+    function interviewBooking(id) {
+      return /databases/$(database)/documents/interviewBookings/$(id);
+    }
+
+    // Guests see slot times and availability. Contact details are staff-only.
+    match /interviewSlots/{id} {
+      allow read: if true;
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['start', 'booked'])
+        && request.resource.data.start is timestamp
+        && request.resource.data.start > request.time
+        && request.resource.data.start.toMillis() % 1800000 == 0
+        && request.resource.data.booked == false;
+      allow update: if resource.data.booked == false
+        && resource.data.start > request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['booked'])
+        && request.resource.data.booked == true
+        && !exists(interviewBooking(id))
+        && existsAfter(interviewBooking(id));
+    }
+
+    match /interviewBookings/{id} {
+      allow read: if isAdmin();
+      allow create: if request.resource.data.keys().hasOnly(['name', 'email', 'start', 'createdAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.email.matches('^[^ @]+@[^ @]+$')
+        && request.resource.data.createdAt == request.time
+        && get(interviewSlot(id)).data.booked == false
+        && get(interviewSlot(id)).data.start > request.time
+        && request.resource.data.start == get(interviewSlot(id)).data.start
+        && getAfter(interviewSlot(id)).data.booked == true;
+    }
+
     match /members/{memberEmail} {
       allow read: if isAdmin() || (signedIn() && memberEmail == email());
       allow write: if isAdmin();

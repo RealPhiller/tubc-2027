@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Interview booking | TUBC 2027</title>
+  <link rel="stylesheet" href="./booking.css">
+  <script type="module" src="./booking.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <a href="../">TUBC 2027</a>
+      <button id="staff" type="button">Staff sign-in</button>
+    </header>
+    <h1>Book an interview</h1>
+    <p>Choose a 30-minute slot. All times are in Bangkok (UTC+7).</p>
+    <p id="status" role="status">Loading interview availability…</p>
+    <div class="layout">
+      <section aria-label="Interview calendar">
+        <nav aria-label="Calendar months">
+          <button id="previous" type="button" aria-label="Previous month">‹</button>
+          <h2 id="month" aria-live="polite"></h2>
+          <button id="next" type="button" aria-label="Next month">›</button>
+        </nav>
+        <div class="calendar" id="calendar"></div>
+      </section>
+      <section>
+        <h2 id="date-heading">Available times</h2>
+        <div id="times" class="times"></div>
+        <form id="booking" hidden>
+          <h3 id="selected"></h3>
+          <label>Full name <input name="fullName" autocomplete="name" required maxlength="100"></label>
+          <label>Email <input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+          <p class="hint">The interview organizers can see your name and email.</p>
+          <button class="primary">Confirm booking</button>
+        </form>
+      </section>
+    </div>
+    <section id="admin" hidden>
+      <h2>Manage interviews</h2>
+      <form id="availability">
+        <label>Date <input name="date" type="date" required></label>
+        <label>Start time <input name="start" type="time" step="1800" required></label>
+        <label>End time <input name="end" type="time" step="1800" required></label>
+        <button class="primary">Publish slots</button>
+      </form>
+      <h3>Bookings</h3>
+      <ul id="roster"></ul>
+    </section>
+  </main>
+</body>
+</html>
