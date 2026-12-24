@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Interview booking | TUBC 2027</title>
-  <link rel="stylesheet" href="./booking.css?v=2">
-  <script type="module" src="./booking.js?v=2"></script>
+  <link rel="stylesheet" href="./booking.css?v=3">
+  <script type="module" src="./booking.js?v=3"></script>
 </head>
 <body>
   <main>
@@ -14,42 +14,62 @@
       <button id="staff" type="button">Admin sign-in</button>
     </header>
     <h1>Book an interview</h1>
-    <p>Select a time, then enter your name and email to book. Interviews last 30 minutes. All times are in Bangkok (UTC+7).</p>
-    <p id="status" role="status">Loading interview availability…</p>
-    <section id="admin" hidden>
-      <h2>Publish interview times</h2>
-      <p>Select a day and the hours you can interview. Each slot lasts 30 minutes.</p>
-      <form id="availability">
-        <label>Date <input name="date" type="date" required></label>
-        <label>Start time <select name="start" required></select></label>
-        <label>End time <select name="end" required></select></label>
-        <button class="primary">Publish slots</button>
-      </form>
-      <h3>Bookings</h3>
-      <ul id="roster"></ul>
-    </section>
-    <div class="layout">
-      <section aria-label="Interview calendar"><details id="dates"><summary>Choose another date</summary>
-        <nav aria-label="Calendar months">
-          <button id="previous" type="button" aria-label="Previous month">‹</button>
-          <h2 id="month" aria-live="polite"></h2>
-          <button id="next" type="button" aria-label="Next month">›</button>
-        </nav>
-        <div class="calendar" id="calendar"></div></details>
-      </section>
+    <p>Interviews last 30 minutes. All times are Bangkok time (UTC+7).</p>
+    <p id="status" role="status"></p>
+    <nav id="tabs" class="tabs" aria-label="Manage interviews" hidden>
+      <button type="button" data-tab="bookings">Bookings</button>
+      <button type="button" data-tab="times">Times</button>
+      <button type="button" data-tab="add">Add booking</button>
+    </nav>
+    <div id="admin-bookings" class="panel" hidden>
+      <div id="roster"></div>
+      <details id="past" hidden><summary>Past interviews</summary><div id="past-roster"></div></details>
+    </div>
+    <div id="admin-times" class="panel" hidden>
       <section>
-        <h2 id="date-heading">Available times</h2>
-        <div id="times" class="times"></div>
+        <h2>Add times</h2>
+        <p class="hint">Pick a day and the hours you can interview. Each slot lasts 30 minutes.</p>
+        <form id="availability">
+          <label class="wide">Date <input name="date" type="date" required></label>
+          <label>Start <select name="start" required></select></label>
+          <label>End <select name="end" required></select></label>
+          <button class="primary wide">Publish slots</button>
+        </form>
+      </section>
+      <h2>Published times</h2>
+      <div id="slot-list"></div>
+    </div>
+    <div id="book">
+      <section id="steps">
+        <h2>1. Choose a day</h2>
+        <div id="days" class="days"></div>
+        <div id="time-step" hidden>
+          <h2 id="time-heading" tabindex="-1">2. Choose a time</h2>
+          <div id="times" class="times"></div>
+        </div>
         <form id="booking" hidden>
-          <h3 id="selected"></h3>
-          <label>Full name <input name="fullName" autocomplete="name" required maxlength="100"></label>
+          <h2 id="selected" tabindex="-1">3. Your details</h2>
+          <label>Full name <input name="fullName" autocomplete="name" autocapitalize="words" required maxlength="100"></label>
           <label>Email <input name="email" type="email" autocomplete="email" required maxlength="254"></label>
-          <p class="hint">The interview organizers can see your name and email.</p>
+          <p class="hint">Only the interview organizers can see your name and email.</p>
           <button class="primary">Confirm booking</button>
         </form>
+      </section>
+      <section id="done" hidden>
+        <h2 id="done-title" tabindex="-1">You're booked</h2>
+        <p id="done-time" class="done-time"></p>
+        <p id="done-person"></p>
+        <p>We don't send a confirmation email, so save this now.</p>
+        <div class="save">
+          <a id="done-google" class="button" target="_blank" rel="noopener">Add to Google Calendar</a>
+          <a id="done-file" class="button" download="tubc-interview.ics">Add to Apple or Outlook</a>
+        </div>
+        <p class="hint">Need to change or cancel? Contact the person who invited you.</p>
       </section>
     </div>
 
   </main>
+  <dialog id="sheet" aria-labelledby="sheet-title"></dialog>
+  <div id="toast" hidden><p id="toast-text" role="status"></p><a id="toast-link" hidden>Email them</a><button type="button" id="toast-close" aria-label="Close message">✕</button></div>
 </body>
 </html>

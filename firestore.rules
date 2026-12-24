@@ -47,6 +47,13 @@ service cloud.firestore {
         && request.resource.data.booked == true
         && !exists(interviewBooking(id))
         && existsAfter(interviewBooking(id));
+      // Admins may reopen or remove a time, but only when no booking is left on it.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['booked'])
+        && request.resource.data.booked == false
+        && !existsAfter(interviewBooking(id));
+      allow delete: if isAdmin()
+        && !existsAfter(interviewBooking(id));
     }
 
     match /interviewBookings/{id} {
@@ -63,6 +70,17 @@ service cloud.firestore {
         && get(interviewSlot(id)).data.start > request.time
         && request.resource.data.start == get(interviewSlot(id)).data.start
         && getAfter(interviewSlot(id)).data.booked == true;
+      // Admins may fix a name or email, and cancel when the time is reopened or removed in the same step.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'email'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.email.matches('^[^ @]+@[^ @]+$');
+      allow delete: if isAdmin()
+        && (!existsAfter(interviewSlot(id)) || getAfter(interviewSlot(id)).data.booked == false);
     }
 
     match /members/{memberEmail} {

@@ -93,6 +93,13 @@ Rules validate field names and sizes on writes; when you add a field to a collec
 - **Announcements to LINE**: the Announcement form has opt-in boxes (`#anlall`, `#anlheads`) that save `line: ["ALL"|"HEADS"]` on `settings/announce`. The bot's `checkAnnounce()` (1-minute time-driven trigger, added by hand in Apps Script) pushes each new announcement once (`LAST_ANN`) to groups registered as ALL (`/setup <code>`) or HEADS (`/setup <code> heads`), then writes `lineId`, `lineSent`, `lineErr`, `lineAt` back; the form shows that status (`#annls`). Pushes use the LINE OA quota (one per group member).
 - **Task details on phones (≤760px)**: `#td` becomes a bottom sheet with a `.grab` bar. Close by dragging the grab bar/header down more than 90px (pointer events), tapping the backdrop above it, ✕ or Esc; all go through `closeTd()`, which slides it out. Desktop keeps the centred dialog. Not yet checked with the iPhone keyboard open.
 
+## Interview booking (`interviews/`)
+- Separate page, not built by `tools/build.mjs`. Edit the files directly and raise `?v=` in `interviews/index.html` when `booking.js` or `booking.css` changes.
+- **Applicants** (no sign-in): choose a day, a time, enter name and email, then a confirmation with calendar links. The site sends no email.
+- **Admins** (Admin sign-in, tracker admins only): tabs Bookings (email, move, edit, cancel), Times (add, remove) and Add booking.
+- `interviewSlots/{start in ms}` is public: `start`, `booked`. `interviewBookings/{same id}` is admin-only: `name`, `email`, `start`, `createdAt`. A slot is `booked` only while its booking exists, so change both in one transaction. The rules enforce this.
+- Names come from strangers: always set them as text (`el()` does), never as HTML.
+
 ## iPhone sign-in (do not break)
 
 Safari blocks third-party storage, so Firebase Auth's helper is self-hosted on the same site:
