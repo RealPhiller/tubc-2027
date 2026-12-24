@@ -3,7 +3,7 @@
 Task tracker for the TUBC 2027 organizing committee (Thammasat Undergraduate Business Challenge, plus The Challenger / CLG).
 Owner: Puripat (President, GitHub `RealPhiller`). Reply to Puripat in Thai unless he writes in English; keep UI text in English.
 
-- Live site: https://realphiller.github.io/tubc-2027/ (GitHub Pages, deploys from `main`, about 1 minute after a push)
+- Live site: https://tubcinternal.page/ (domain and DNS at Cloudflare; the old realphiller.github.io/tubc-2027 address redirects; GitHub Pages, deploys from `main`, about 1 minute after a push)
 - Firebase project: `tubc-2027` (Auth with Google sign-in + Firestore). No build server, no npm dependencies.
 - Users: about 30 committee members, many on iPhone Safari and the LINE in-app browser.
 
@@ -30,7 +30,7 @@ First time in a fresh clone: if `src/` does not exist yet, run `node tools/build
 1. Edit `src/head.html` / `src/app.js`. Never hand-edit `index.html`.
 2. **Bump `const BUILD="b2026MMDDx"`** near the top of `src/app.js` (date + letter). Open tabs poll index.html and reload themselves when BUILD changes; if you forget, users keep the old version.
 3. `node tools/build.mjs` (fails on a syntax error).
-4. Test locally: `python3 -m http.server` then open `http://localhost:8000/`. Google sign-in may not work from localhost (the auth helper lives on realphiller.github.io), so for logged-in UI stub Firebase (see "Local preview" below) or check on the live site after pushing.
+4. Test locally: `python3 -m http.server` then open `http://localhost:8000/`. Google sign-in may not work from localhost (the auth helper lives on tubcinternal.page), so for logged-in UI stub Firebase (see "Local preview" below) or check on the live site after pushing.
 5. Commit `src/` + `index.html` together, push to `main`, wait ~1 min, hard-refresh the live site and check the console for errors.
 6. If `firestore.rules` changed: `firebase deploy --only firestore:rules` (needs `firebase login` once as Puripat).
 
@@ -93,6 +93,13 @@ Rules validate field names and sizes on writes; when you add a field to a collec
 - **Announcements to LINE**: the Announcement form has opt-in boxes (`#anlall`, `#anlheads`) that save `line: ["ALL"|"HEADS"]` on `settings/announce`. The bot's `checkAnnounce()` (1-minute time-driven trigger, added by hand in Apps Script) pushes each new announcement once (`LAST_ANN`) to groups registered as ALL (`/setup <code>`) or HEADS (`/setup <code> heads`), then writes `lineId`, `lineSent`, `lineErr`, `lineAt` back; the form shows that status (`#annls`). Pushes use the LINE OA quota (one per group member).
 - **Task details on phones (≤760px)**: `#td` becomes a bottom sheet with a `.grab` bar. Close by dragging the grab bar/header down more than 90px (pointer events), tapping the backdrop above it, ✕ or Esc; all go through `closeTd()`, which slides it out. Desktop keeps the centred dialog. Not yet checked with the iPhone keyboard open.
 
+## Head of Department applications (`apply/`)
+- Separate page, not built by `tools/build.mjs`. Edit the files directly and raise `?v=` in `apply/index.html` when `apply.js` or `apply.css` changes.
+- `headApplications/{lowercase email}`: one per `@tbs.tu.ac.th` account. The person can read and edit their own until the deadline; only admins can list them.
+- The deadline, department list, TBS domain and text limits are in **both** `apply/apply.js` and `firestore.rules`. The dates in the text are in `apply/index.html`. Change them together and publish the rules first.
+- The page never signs anyone out, because the tracker shares the same sign-in.
+- The main URL opens `apply/` while applications are open (top of `src/head.html`). The tracker is at `?tracker=1`.
+
 ## Interview booking (`interviews/`)
 - Separate page, not built by `tools/build.mjs`. Edit the files directly and raise `?v=` in `interviews/index.html` when `booking.js` or `booking.css` changes.
 - **Applicants** (no sign-in): choose a day, a time, enter name and email, then a confirmation with calendar links. The site sends no email.
@@ -103,9 +110,9 @@ Rules validate field names and sizes on writes; when you add a field to a collec
 ## iPhone sign-in (do not break)
 
 Safari blocks third-party storage, so Firebase Auth's helper is self-hosted on the same site:
-- `authDomain` in app.js is `realphiller.github.io` (not `tubc-2027.firebaseapp.com`).
-- A separate repo `RealPhiller/RealPhiller.github.io` serves `/__/auth/handler`, `handler.js`, `experiments.js`, `iframe`, `iframe.js`, copied from `https://tubc-2027.firebaseapp.com/__/auth/...` by its GitHub Actions workflow `.github/workflows/pages.yml` (weekly cron, upload-pages-artifact@v4 + deploy-pages@v4).
-- The Google Cloud OAuth client allows redirect `https://realphiller.github.io/__/auth/handler` and origin `https://realphiller.github.io`.
+- `authDomain` is `tubcinternal.page` in `src/app.js`, `apply/apply.js` and `interviews/booking.js` (not `tubc-2027.firebaseapp.com`).
+- This repo serves the helper files in `__/auth/`. Refresh them with `node tools/sync-auth-helper.mjs`. `.nojekyll` must stay, or GitHub Pages hides folders that start with `_`.
+- The Google Cloud OAuth client allows redirect `https://tubcinternal.page/__/auth/handler` and origin `https://tubcinternal.page`. The domain is also in Firebase Authentication > Settings > Authorized domains.
 - LINE and other in-app browsers can't do Google sign-in; the login page detects them and tells people to open in Safari/Chrome.
 
 ## Local preview (logged-in UI without Firebase)

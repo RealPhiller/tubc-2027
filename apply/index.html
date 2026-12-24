@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#71191a">
+  <title>Head of Department application | TUBC 2027</title>
+  <meta name="description" content="Apply to be a Head of Department for TUBC 2027. Applications close on 2 January 2027 at 23:59.">
+  <!-- Google sign-in does not work inside LINE, so LINE is asked to open the page in the phone's browser. -->
+  <script>(function(){var u=navigator.userAgent;if(/\bLine\//i.test(u)&&!/openExternalBrowser=1/.test(location.search)){var q=location.search?location.search+"&":"?";location.replace(location.pathname+q+"openExternalBrowser=1"+location.hash);}})();</script>
+  <link rel="icon" href="../icon.svg">
+  <link rel="stylesheet" href="../assets.css?v=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./apply.css?v=1">
+  <script type="module" src="./apply.js?v=1"></script>
+</head>
+<body>
+  <main>
+    <div class="banner" aria-hidden="true"><div class="tlogo logo"></div><span>TUBC <b>2027</b></span></div>
+    <nav id="tabs" class="tabs" aria-label="Admin" hidden>
+      <button type="button" data-tab="list">Applications</button>
+      <button type="button" data-tab="form">Form</button>
+    </nav>
+
+    <div id="public">
+      <section class="card title">
+        <h1 id="title" tabindex="-1">Head of Department Application</h1>
+        <div id="intro">
+          <p>Help us lead TUBC 2027! We are recruiting our Heads of Department. It takes about 3 minutes.</p>
+          <p class="deadline"><b>Deadline:</b> 2 January 2027, 23:59 (Bangkok time)</p>
+        </div>
+        <div id="account" class="account" hidden>
+          <span id="account-email"></span>
+          <button type="button" id="switch" class="link">Switch account</button>
+        </div>
+        <p id="required-note" class="required-note" hidden>* Required question</p>
+      </section>
+
+      <p id="loading" class="card" role="status">Loading…</p>
+
+      <section id="closed" class="card" hidden>
+        <h2>Applications are closed</h2>
+        <p>The deadline was 2 January 2027, 23:59. We will contact shortlisted candidates by <b>4 January 2027</b>.</p>
+      </section>
+
+      <section id="gate" class="card" hidden>
+        <h2 id="gate-title">Sign in to start</h2>
+        <p id="gate-text">Use your TBS Google account, the one ending in <b>@tbs.tu.ac.th</b>.</p>
+        <div id="inapp" class="notice" hidden>
+          <b>Open this page in Safari or Chrome</b>
+          <span>Google sign-in doesn't work inside apps like LINE, Instagram or Facebook.</span>
+          <button type="button" id="copy" class="secondary">Copy link</button>
+        </div>
+        <button type="button" id="login" class="primary">Sign in with TBS account</button>
+        <p id="login-error" class="error" role="alert"></p>
+      </section>
+
+      <form id="form" novalidate hidden></form>
+
+      <section id="done" class="card" hidden>
+        <h2 id="done-title" tabindex="-1">Thank you! We've received your application.</h2>
+        <p class="next">We will contact shortlisted candidates by <b>4 January 2027</b>.</p>
+        <p class="hint">We don't send a confirmation email. To see your answers again, come back to this page and sign in with the same account.</p>
+        <button type="button" id="edit" class="secondary">Edit my answers</button>
+        <p id="edit-hint" class="hint">You can edit until 2 January 2027, 23:59.</p>
+        <details id="answers"><summary>See my answers</summary><dl></dl></details>
+      </section>
+    </div>
+
+    <div id="admin" hidden>
+      <section class="card title">
+        <h1>Head applications</h1>
+        <p id="total" role="status">Loading…</p>
+        <button type="button" id="download" class="secondary" disabled>Download for Google Sheets</button>
+      </section>
+      <div id="departments" class="departments" role="group" aria-label="Filter by department"></div>
+      <div id="people"></div>
+    </div>
+
+    <footer><a href="../?tracker=1">Committee tracker</a></footer>
+  </main>
+</body>
+</html>

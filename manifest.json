@@ -1,8 +1,8 @@
 {
   "name": "TUBC 2027 Tracker",
   "short_name": "TUBC 2027",
-  "start_url": "/tubc-2027/#mine",
-  "scope": "/tubc-2027/",
+  "start_url": "/#mine",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#71191a",
   "theme_color": "#71191a",

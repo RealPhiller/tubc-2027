@@ -3,7 +3,7 @@ import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signO
 import { getFirestore, collection, doc, getDoc, onSnapshot, orderBy, query, runTransaction, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig = {
   apiKey: "AIzaSyDfklg5XhpY2OAR34xLb5bHwJc5JzcVv5g",
-  authDomain: "realphiller.github.io",
+  authDomain: "tubcinternal.page",
   projectId: "tubc-2027",
   storageBucket: "tubc-2027.firebasestorage.app",
   messagingSenderId: "1027304393926",

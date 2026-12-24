@@ -6,7 +6,7 @@ const SEED = [["Hold PVP kickoff and split department ownership among the 3 PVP"
 // ---- settings ----
 const firebaseConfig = {
   apiKey: "AIzaSyDfklg5XhpY2OAR34xLb5bHwJc5JzcVv5g",
-  authDomain: "realphiller.github.io",
+  authDomain: "tubcinternal.page",
   projectId: "tubc-2027",
   storageBucket: "tubc-2027.firebasestorage.app",
   messagingSenderId: "1027304393926",
@@ -93,7 +93,7 @@ function toast(msg){ const t=document.createElement("div"); t.className="toast";
 const fail = e => { console.error(e); toast(e && e.code==="permission-denied" ? "You don't have permission to change that." : "Couldn't save. Check your connection."); };
 
 // ---------- auto-update: reload when a newer version is deployed ----------
-const BUILD="b20261209b";
+const BUILD="b20261224a";
 async function checkUpdate(){ try{ const t=await (await fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"})).text(); const b=(t.match(/const BUILD="([^"]+)"/)||[])[1]; if(b && b!==BUILD && !sessionStorage.getItem("upd-"+b)){ sessionStorage.setItem("upd-"+b,"1"); location.replace(location.pathname+"?v="+b+location.hash); } }catch{} }
 checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); });
 const isAdmin = () => me?.role==="admin";

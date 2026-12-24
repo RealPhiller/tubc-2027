@@ -1,0 +1,78 @@
+:root {
+  font: 16px/1.5 "Red Hat Text", "Noto Sans Thai", "Sukhumvit Set", system-ui, sans-serif;
+  color: #24201d;
+  background: #f5ebe8;
+  --red: #771a37;
+  --line: #ded3cd;
+  --muted: #62554f;
+  --error: #b3261e;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+main { width: min(100% - 1.5rem, 40rem); margin: .75rem auto 2rem; padding-bottom: env(safe-area-inset-bottom); }
+h1 { font: 700 clamp(1.6rem, 6vw, 2.1rem)/1.2 "Red Hat Display", "Noto Sans Thai", system-ui, sans-serif; margin: 0 0 .75rem; }
+h2 { font-size: 1.25rem; line-height: 1.35; margin: 0 0 .5rem; }
+h1:focus, h2:focus { outline: none; }
+p { margin: 0 0 .75rem; }
+
+.banner { display: flex; align-items: center; justify-content: center; gap: .75rem; min-height: 7rem; margin-bottom: .75rem; border-radius: .75rem; color: #fff; background: linear-gradient(160deg, #8a1f22, #71191a 45%, #3a0f15); font: 700 1.75rem/1 "Red Hat Display", system-ui, sans-serif; }
+.banner b { color: #f0bd4a; }
+.banner .logo { width: 4.5rem; height: 4.5rem; }
+
+.card { margin: 0 0 .75rem; padding: 1.25rem; border: 1px solid var(--line); border-radius: .75rem; background: #fff; overflow-wrap: anywhere; }
+.card > :last-child { margin-bottom: 0; }
+.title { border-top: .6rem solid var(--red); }
+.title:has(#required-note[hidden]) { padding-bottom: .5rem; }
+.deadline { color: var(--red); }
+.account { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; margin: 0 -1.25rem; padding: .35rem 1.25rem 0; border-top: 1px solid var(--line); font-weight: 600; }
+.required-note, .star, .error { color: var(--error); }
+.required-note { margin: .25rem 0 0; font-size: .9375rem; }
+.hint { color: var(--muted); font-size: .9375rem; }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+button { min-height: 48px; padding: .5rem 1.25rem; border-radius: .5rem; border: 1px solid #cbbab2; background: #fff; font-weight: 600; cursor: pointer; }
+button:disabled { opacity: .55; cursor: default; }
+.primary { background: var(--red); border-color: var(--red); color: #fff; }
+.link { border: 0; padding-inline: 0; background: none; color: var(--red); text-decoration: underline; }
+:is(button, input, select, textarea, a, summary):focus-visible { outline: 3px solid #a8680d; outline-offset: 2px; }
+a { color: var(--red); }
+
+/* One card per question */
+.question label, .question .label { display: block; font-weight: 500; font-size: 1.0625rem; }
+.question .hint { margin: .15rem 0 0; }
+.question :is(input, select, textarea) { display: block; width: 100%; min-height: 48px; margin-top: .85rem; padding: .6rem .75rem; font-size: 1rem; border: 1px solid #a89890; border-radius: .5rem; background: #fff; }
+.question textarea { min-height: 9rem; resize: vertical; }
+.question .fixed { margin: .5rem 0 0; font-weight: 600; }
+.question .error { display: flex; gap: .4rem; margin: .6rem 0 0; font-size: .9375rem; }
+.question.bad { border-color: var(--error); }
+.question.bad :is(input, select, textarea) { border-color: var(--error); }
+.count { margin: .35rem 0 0; text-align: right; color: var(--muted); font-size: .875rem; }
+.send { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin: 1rem 0; }
+.send .primary { min-width: 9rem; }
+.send-error { flex-basis: 100%; margin: 0; font-weight: 600; }
+.send-error:empty, .error:empty { display: none; }
+.privacy { color: var(--muted); font-size: .875rem; }
+
+.notice { display: grid; gap: .5rem; margin-bottom: .75rem; padding: 1rem; border-radius: .5rem; background: #fbefcf; }
+.next { font-size: 1.125rem; }
+#edit-hint { margin-top: .5rem; }
+summary { min-height: 44px; padding: .6rem 0; color: var(--red); font-weight: 600; cursor: pointer; }
+dl { margin: 0; }
+dt { color: var(--muted); font-size: .875rem; }
+dd { margin: 0 0 .75rem; white-space: pre-wrap; }
+
+/* Admin */
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-bottom: .75rem; }
+button[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: #fff; }
+.departments { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .5rem; margin-bottom: 1rem; }
+.departments button { display: grid; padding: .5rem .75rem; text-align: left; line-height: 1.35; }
+.departments small { font-weight: 400; }
+.person { padding-block: .5rem; }
+.person summary { color: inherit; }
+.person summary strong { font-size: 1.0625rem; }
+.person summary span { display: block; color: var(--muted); font-weight: 400; font-size: .9375rem; }
+.person dd a { display: inline-block; padding: .4rem 0; }
+footer { padding: .5rem 0; text-align: center; }
+footer a { display: inline-block; padding: .65rem; color: var(--muted); font-size: .9375rem; }
+@media (min-width: 40rem) { .card { padding: 1.5rem; } .account { margin-inline: -1.5rem; padding-inline: 1.5rem; } .person { padding-block: .5rem; } }

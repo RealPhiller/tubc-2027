@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- Temporary public landing page during interview booking. -->
+<!-- Temporary public landing page while Head of Department applications are open. -->
 <script>
   const trackerQuery = new URLSearchParams(location.search);
   if (!location.hash && !trackerQuery.has("task") && !trackerQuery.has("tracker")) {
-    location.replace("./interviews/");
+    location.replace("./apply/");
   }
 </script>
 <meta name="theme-color" content="#71191a">
@@ -937,6 +937,7 @@ dialog.dout::backdrop{animation:bdout .17s ease-in forwards}
   <div class="umenu" id="umenu" hidden>
     <div class="umh"><b id="umname"></b><span id="umemail"></span><span class="lvl" id="melvl"></span></div>
     <a href="#profile" class="umi">My profile</a>
+    <a href="./apply/" class="umi">Head applications</a>
     <a href="./interviews/" class="umi">Interview booking</a>
     <a href="#access" class="umi" id="umaccess" hidden>Access <span class="badge" id="umrq" hidden></span></a>
     <div class="umrow"><span>Theme</span><div class="seg3" role="radiogroup" aria-label="Theme"><button type="button" role="radio" data-theme-set="light">Light</button><button type="button" role="radio" data-theme-set="auto">Auto</button><button type="button" role="radio" data-theme-set="dark">Dark</button></div></div>
@@ -954,7 +955,7 @@ dialog.dout::backdrop{animation:bdout .17s ease-in forwards}
   <div class="gmarkw"><div class="tlogo gmark" role="img" aria-label="TUBC logo"></div></div><h1 class="glogo"><span>TUBC</span> <span>2027</span></h1><span class="gline" aria-hidden="true"></span><p>Sign in with your Google account. New here? You can ask to join after signing in.</p>
   <div class="inapp" id="inapp" hidden><b>Open this page in Safari or Chrome to sign in.</b><span>Google sign-in doesn't work inside apps like LINE, Instagram or Facebook. Tap ··· or the share icon and choose <i>Open in browser</i>, or copy the link.</span><button type="button" class="ghost lite" id="inappcopy">Copy link</button></div>
   <button type="button" class="pri big2" id="login">Sign in with Google</button><p class="err" id="lerr"></p>
-  <p><a href="./interviews/">Book an interview</a></p>
+  <p><a href="./apply/" style="color:#fff">Apply to be a Head of Department</a></p>
 </div></div>
 <div class="view gate" id="v-noaccess" hidden><div class="gsky" aria-hidden="true"></div><div class="gbox">
   <h1>Join TUBC 2027</h1><p>Signed in as <b id="naemail"></b>. Send a request and a PVP will approve it.</p>
@@ -1219,7 +1220,7 @@ const SEED = [["Hold PVP kickoff and split department ownership among the 3 PVP"
 // ---- settings ----
 const firebaseConfig = {
   apiKey: "AIzaSyDfklg5XhpY2OAR34xLb5bHwJc5JzcVv5g",
-  authDomain: "realphiller.github.io",
+  authDomain: "tubcinternal.page",
   projectId: "tubc-2027",
   storageBucket: "tubc-2027.firebasestorage.app",
   messagingSenderId: "1027304393926",
@@ -1306,7 +1307,7 @@ function toast(msg){ const t=document.createElement("div"); t.className="toast";
 const fail = e => { console.error(e); toast(e && e.code==="permission-denied" ? "You don't have permission to change that." : "Couldn't save. Check your connection."); };
 
 // ---------- auto-update: reload when a newer version is deployed ----------
-const BUILD="b20261209b";
+const BUILD="b20261224a";
 async function checkUpdate(){ try{ const t=await (await fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"})).text(); const b=(t.match(/const BUILD="([^"]+)"/)||[])[1]; if(b && b!==BUILD && !sessionStorage.getItem("upd-"+b)){ sessionStorage.setItem("upd-"+b,"1"); location.replace(location.pathname+"?v="+b+location.hash); } }catch{} }
 checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); });
 const isAdmin = () => me?.role==="admin";

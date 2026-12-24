@@ -21,7 +21,7 @@
  */
 
 const PROJECT = "tubc-2027";
-const SITE = "https://realphiller.github.io/tubc-2027/";
+const SITE = "https://tubcinternal.page/";
 const TZ = "Asia/Bangkok";
 const MAX = 10;          // tasks listed per answer
 const CACHE_SECONDS = 120; // keeps Firestore reads low when many people ask at once
