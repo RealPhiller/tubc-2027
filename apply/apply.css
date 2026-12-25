@@ -48,6 +48,8 @@ a { color: var(--red); }
 .question.bad { border-color: var(--error); }
 .question.bad :is(input, select, textarea) { border-color: var(--error); }
 .count { margin: .35rem 0 0; text-align: right; color: var(--muted); font-size: .875rem; }
+.question .file { margin: .75rem 0 0; font-weight: 600; }
+.file-buttons { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: .85rem; }
 .send { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin: 1rem 0; }
 .send .primary { min-width: 9rem; }
 .send-error { flex-basis: 100%; margin: 0; font-weight: 600; }

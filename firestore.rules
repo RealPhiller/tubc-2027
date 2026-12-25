@@ -84,10 +84,10 @@ service cloud.firestore {
     }
 
     // Head of Department applications (apply/). One per TBS account, open until 2 Jan 2027 23:59 Bangkok time.
-    function headDepts() { return ['ER', 'Inventory', 'PR', 'Venue', 'Creative', 'Excursion', 'Photographer', 'IT', 'Document', 'Buddy']; }
+    function headDepts() { return ['ER', 'Inventory', 'PR', 'Venue', 'Creative', 'Excursion', 'Photographer', 'IT', 'Document', 'Buddy', 'Competition']; }
     function textUpTo(value, max) { return value is string && value.size() > 0 && value.size() <= max; }
     function validApplication(d) {
-      return d.keys().hasOnly(['email', 'fullName', 'nickname', 'phone', 'lineId', 'rank1', 'rank2', 'rank3', 'reason', 'portfolio', 'createdAt', 'updatedAt'])
+      return d.keys().hasOnly(['email', 'fullName', 'nickname', 'phone', 'lineId', 'rank1', 'rank2', 'rank3', 'reason', 'portfolio', 'cvName', 'cvParts', 'createdAt', 'updatedAt'])
         && d.email == email()
         && textUpTo(d.fullName, 100) && textUpTo(d.nickname, 50) && textUpTo(d.lineId, 50)
         && d.phone is string && d.phone.matches('^[+]?[0-9]{8,15}$')
@@ -96,18 +96,29 @@ service cloud.firestore {
         && d.reason is string && d.reason.size() <= 2000
         && (d.portfolio == '' || (textUpTo(d.portfolio, 500) && d.portfolio.matches('^https://[^ ]+$')
           && 'Creative' in [d.rank1, d.rank2, d.rank3]))
+        && d.get('cvName', '') is string && d.get('cvName', '').size() <= 120
+        && d.get('cvParts', 0) is int && d.get('cvParts', 0) >= 0 && d.get('cvParts', 0) <= 5
+        && (d.get('cvName', '') == '') == (d.get('cvParts', 0) == 0)
         && d.updatedAt == request.time;
     }
-    function canApply(id) {
+    function applicant(id) {
       return signedIn() && id == email() && email().matches('^[^@]+@tbs[.]tu[.]ac[.]th$')
-        && request.time < timestamp.value(1798909200000)
-        && validApplication(request.resource.data);
+        && request.time < timestamp.value(1798909200000);
     }
+    function canApply(id) { return applicant(id) && validApplication(request.resource.data); }
     match /headApplications/{id} {
       allow read: if (signedIn() && id == email()) || isAdmin();
       allow create: if canApply(id) && request.resource.data.createdAt == request.time;
       allow update: if canApply(id) && request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if isAdmin();
+      // The optional CV: one PDF split into up to 5 parts, because a document holds at most 1 MB.
+      match /cv/{part} {
+        allow read: if (signedIn() && id == email()) || isAdmin();
+        allow create, update: if applicant(id) && part in ['0', '1', '2', '3', '4']
+          && request.resource.data.keys().hasOnly(['data'])
+          && request.resource.data.data is bytes && request.resource.data.data.size() <= 900000;
+        allow delete: if applicant(id) || isAdmin();
+      }
     }
 
     match /members/{memberEmail} {

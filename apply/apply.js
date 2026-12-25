@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, doc, getDoc, onSnapshot, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, Bytes, collection, doc, getDoc, onSnapshot, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig = {
   apiKey: "AIzaSyDfklg5XhpY2OAR34xLb5bHwJc5JzcVv5g",
   authDomain: "tubcinternal.page",
@@ -14,11 +14,11 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const applications = collection(db, "headApplications");
 
-// These must match firestore.rules: the domain, the departments, the text limits and the closing time.
+// These must match firestore.rules: the domain, the departments, the text and CV limits, and the closing time.
 const DOMAIN = "tbs.tu.ac.th";
 const BOOT_ADMIN = "puripat_rob67@tbs.tu.ac.th";
 const CLOSES = Date.parse("2027-01-03T00:00:00+07:00");
-const DEPARTMENTS = { ER: 2, Inventory: 1, PR: 1, Venue: 1, Creative: 2, Excursion: 1, Photographer: 1, IT: 2, Document: 1, Buddy: 1 };
+const DEPARTMENTS = { ER: 2, Inventory: 1, PR: 1, Venue: 1, Creative: 2, Excursion: 1, Photographer: 1, IT: 2, Document: 1, Buddy: 1, Competition: 0 }; // 0 = no number shown
 const RANKS = ["rank1", "rank2", "rank3"];
 const QUESTIONS = [
   { id: "fullName", label: "Full name", hint: "First name and last name", required: true, max: 100, autocomplete: "name" },
@@ -32,6 +32,11 @@ const QUESTIONS = [
   { id: "portfolio", label: "Portfolio", hint: "Optional, for Creative applicants only. Paste a link (Google Drive, Canva, Behance…) and make sure anyone with the link can view it.", max: 500, type: "url" }
 ];
 
+// The CV is kept in the database in parts (headApplications/{email}/cv/0 to 4), because one document holds at most 1 MB.
+const CV_MAX = 4 * 1024 * 1024;
+const CV_PART = 900000;
+const CV_PARTS = 5;
+
 const byId = id => document.getElementById(id);
 const form = byId("form");
 const closed = () => Date.now() >= CLOSES;
@@ -41,6 +46,9 @@ let mine = null;    // their saved application
 let people = [];    // admin only
 let filter = "";
 let sending = false;
+let base = "";      // the sent version that the answers in the form started from
+let cv = null;        // a CV chosen but not sent yet: { name, bytes }
+let cvRemoved = false; // the CV already sent should be taken off
 let stopList;
 let visit = 0;
 
@@ -65,7 +73,7 @@ function buildForm() {
     let input;
     if (q.choice) {
       input = el("select", shared, el("option", { value: "" }, "Choose"),
-        ...Object.entries(DEPARTMENTS).map(([name, count]) => el("option", { value: name }, name + " (" + count + (count > 1 ? " positions)" : " position)"))));
+        ...Object.entries(DEPARTMENTS).map(([name, count]) => el("option", { value: name }, name + (count ? " (" + count + (count > 1 ? " positions)" : " position)") : ""))));
     } else if (q.long) input = el("textarea", { ...shared, maxLength: q.max, rows: 5 });
     else input = el("input", { ...shared, type: q.type || "text", maxLength: q.max, autocomplete: q.autocomplete || "off", placeholder: q.type === "url" ? "https://" : "" });
     return el("div", { className: "card question", id: q.id + "-card" },
@@ -75,6 +83,7 @@ function buildForm() {
       q.long ? el("p", { className: "count", id: q.id + "-count" }) : null,
       el("p", { className: "error", id: q.id + "-error" }));
   });
+  cards.splice(QUESTIONS.findIndex(q => q.id === "reason") + 1, 0, cvCard());
   form.append(
     el("div", { className: "card question" }, el("span", { className: "label" }, "Email"), el("p", { className: "fixed", id: "email" })),
     ...cards,
@@ -82,7 +91,7 @@ function buildForm() {
       el("p", { className: "error send-error", id: "send-error", role: "alert" }),
       el("button", { className: "primary", id: "send" }, "Submit"),
       el("button", { type: "button", className: "link", id: "back", onclick: () => { clearDraft(); showDone(); } }, "Back without changing")),
-    el("p", { className: "privacy" }, "Only TUBC 2027 admins can see your answers. We use them only to choose Heads of Department."));
+    el("p", { className: "privacy" }, "Only TUBC 2027 admins can see your answers and CV. We use them only to choose Heads of Department."));
 }
 
 function refreshForm() {
@@ -92,6 +101,62 @@ function refreshForm() {
   });
   byId("portfolio-card").hidden = !chosen.includes("Creative");
   byId("reason-count").textContent = field("reason").value.length + " / 2000";
+}
+
+/* ---------- CV (optional) ---------- */
+function cvCard() {
+  const picker = el("input", { type: "file", id: "cv-file", accept: "application/pdf,.pdf", hidden: true });
+  picker.addEventListener("input", event => event.stopPropagation());
+  picker.addEventListener("change", () => { const file = picker.files[0]; picker.value = ""; if (file) chooseCv(file); });
+  return el("div", { className: "card question", id: "cv-card" },
+    el("span", { className: "label", id: "cv-label" }, "CV"),
+    el("p", { className: "hint", id: "cv-hint" }, "Optional. PDF only, up to 4 MB."),
+    picker,
+    el("p", { className: "file", id: "cv-name", role: "status" }),
+    el("div", { className: "file-buttons" },
+      el("button", { type: "button", id: "cv", "aria-describedby": "cv-label cv-hint cv-name cv-error", onclick: () => picker.click() }),
+      el("button", { type: "button", id: "cv-remove", className: "link", onclick: removeCv })),
+    el("p", { className: "error", id: "cv-error", role: "alert" }));
+}
+const megabytes = bytes => bytes < 1048576 ? Math.max(1, Math.round(bytes / 1024)) + " KB" : (bytes / 1048576).toFixed(1) + " MB";
+const sentCv = () => cvRemoved ? "" : mine?.cvName || "";
+function refreshCv(message = "") {
+  const name = cv ? cv.name + " (" + megabytes(cv.bytes.length) + ")" : sentCv();
+  byId("cv-name").textContent = name;
+  byId("cv-name").hidden = !name;
+  byId("cv").textContent = name ? "Choose another PDF" : "Choose PDF";
+  byId("cv-remove").textContent = message ? "Continue without this file" : "Remove";
+  byId("cv-remove").hidden = !name && !message;
+  byId("cv-error").textContent = message;
+  byId("cv-card").classList.toggle("bad", !!message);
+}
+// Takes away the newest thing first: the message, then the file just chosen, then the CV already sent.
+function removeCv() {
+  if (!byId("cv-error").textContent) {
+    if (cv) cv = null;
+    else cvRemoved = true;
+  }
+  refreshCv();
+  saveDraft();
+  byId("cv").focus();
+}
+async function chooseCv(file) {
+  const now = visit;
+  const button = byId("send");
+  let message = "";
+  let bytes;
+  if (!/\.pdf$/i.test(file.name)) message = "This isn't a PDF. Save your CV as a PDF, then choose it again.";
+  else if (file.size > CV_MAX) message = "This file is too big. Choose a PDF up to 4 MB.";
+  else {
+    button.disabled = true;
+    try { bytes = new Uint8Array(await file.arrayBuffer()); } catch { message = "This file couldn't be opened. Choose it again."; }
+    button.disabled = sending;
+    if (now !== visit) return;
+    if (bytes && String.fromCharCode(...bytes.subarray(0, 5)) !== "%PDF-") message = "This file isn't a working PDF. Save your CV as a PDF, then choose it again.";
+  }
+  if (!message) cv = { name: file.name.slice(0, -4).slice(0, 100).trim() + ".pdf", bytes };
+  refreshCv(message);
+  saveDraft();
 }
 
 // "+66 81 234 5678" and "081-234-5678" are both saved as 0812345678.
@@ -131,22 +196,37 @@ function showProblem(id, message) {
   field(id).setAttribute("aria-invalid", String(!!message));
 }
 
-// Unsent answers stay in this browser tab only, in case the phone reloads the page.
+// Two versions of an application are the same when every answer is the same.
+const version = data => data ? JSON.stringify([...QUESTIONS.map(q => data[q.id] || ""), data.cvName || ""]) : "";
+
+// Unsent answers stay in this browser tab only, in case the phone reloads the page. A chosen file can't be kept.
 const draftKey = () => "tubc-head-application:" + me?.email;
 function saveDraft() {
-  try { sessionStorage.setItem(draftKey(), JSON.stringify(Object.fromEntries(QUESTIONS.map(q => [q.id, field(q.id).value])))); } catch { /* private mode */ }
+  try { sessionStorage.setItem(draftKey(), JSON.stringify({ base, cvRemoved, cvChosen: cv?.name || "", ...Object.fromEntries(QUESTIONS.map(q => [q.id, field(q.id).value])) })); } catch { /* private mode */ }
 }
 function readDraft() { try { return JSON.parse(sessionStorage.getItem(draftKey())); } catch { return null; } }
 function clearDraft() { try { sessionStorage.removeItem(draftKey()); } catch { /* private mode */ } }
 
 function fillForm() {
-  const from = readDraft() || mine || {};
+  const draft = readDraft();
+  const from = draft || mine || {};
+  base = draft ? draft.base || "" : version(mine);
   for (const q of QUESTIONS) { field(q.id).value = from[q.id] || ""; showProblem(q.id, ""); }
+  cv = null;
+  cvRemoved = !!draft?.cvRemoved;
+  refreshCv(draft?.cvChosen ? "The page reloaded, so please choose your CV again: " + draft.cvChosen : "");
   byId("send-error").textContent = "";
   byId("email").textContent = me.email;
   byId("send").textContent = mine ? "Save changes" : "Submit";
   byId("back").hidden = !mine;
+  if (mine && base !== version(mine)) warnNewer();
   refreshForm();
+}
+// The same person sent other answers from another tab or phone after starting these.
+function warnNewer() {
+  byId("send-error").textContent = "You already sent an application with different answers. Sending this one will replace it. To keep the one you sent, choose \"Back without changing\".";
+  byId("send").textContent = "Replace my application";
+  byId("back").hidden = false;
 }
 
 form.addEventListener("input", event => {
@@ -169,6 +249,7 @@ form.addEventListener("submit", async event => {
     const message = problem(q.id, data);
     showProblem(q.id, message);
     if (message && !first) first = q.id;
+    if (q.id === "reason" && !first && byId("cv-error").textContent) first = "cv";
   }
   byId("send-error").textContent = first ? "Please check the questions marked in red." : "";
   if (first) {
@@ -177,8 +258,11 @@ form.addEventListener("submit", async event => {
     return;
   }
   const button = byId("send");
-  const label = button.textContent;
+  let label = button.textContent;
   const email = me.email;
+  const file = cv;
+  const removed = cvRemoved;
+  let next;
   sending = true;
   button.disabled = true;
   button.textContent = "Sending…";
@@ -186,14 +270,34 @@ form.addEventListener("submit", async event => {
     const ref = doc(applications, email);
     await runTransaction(db, async transaction => {
       const saved = await transaction.get(ref);
-      transaction.set(ref, { ...data, email, createdAt: saved.exists() ? saved.data().createdAt : serverTimestamp(), updatedAt: serverTimestamp() });
+      const old = saved.exists() ? saved.data() : null;
+      const parts = file ? Math.ceil(file.bytes.length / CV_PART) : removed ? 0 : old?.cvParts || 0;
+      next = { ...data, cvName: file ? file.name : parts ? old.cvName : "", cvParts: parts };
+      const sentVersion = version(old);
+      if (sentVersion && sentVersion !== version(mine) && sentVersion !== version(next)) throw Object.assign(new Error("newer"), { newer: old });
+      transaction.set(ref, { ...next, email, createdAt: old ? old.createdAt : serverTimestamp(), updatedAt: serverTimestamp() });
+      if (!file && !removed) return;
+      for (let i = 0; i < CV_PARTS; i++) {
+        const part = doc(applications, email, "cv", String(i));
+        if (i < parts) transaction.set(part, { data: Bytes.fromUint8Array(file.bytes.slice(i * CV_PART, (i + 1) * CV_PART)) });
+        else transaction.delete(part);
+      }
     });
     if (me?.email !== email) return;
-    mine = { ...data, email };
+    mine = { ...next, email };
+    cv = null;
     clearDraft();
     showDone();
   } catch (error) {
     if (closed()) return showClosed();
+    if (error.newer) {
+      if (me?.email !== email) return;
+      mine = error.newer;
+      refreshCv();
+      warnNewer();
+      label = button.textContent;
+      return;
+    }
     byId("send-error").textContent = error.code === "permission-denied"
       ? "Your application was not sent. Reload the page and try again. Your answers are still here."
       : "Your application was not sent. Check your internet connection and try again. Your answers are still here.";
@@ -224,10 +328,11 @@ function showDone() {
   top("done-title");
 }
 function details(data) {
-  const rows = [["Email", data.email], ...QUESTIONS.map(q => [q.label, q.id === "phone" ? showPhone(data.phone) : data[q.id]])];
+  const rows = [["Email", data.email], ...QUESTIONS.map(q => [q.label, q.id === "phone" ? showPhone(data.phone) : data[q.id]]), ["CV", data.cvName]];
   return rows.filter(row => row[1]).flatMap(([label, value]) => [el("dt", {}, label), el("dd", {}, value)]);
 }
-const showPhone = phone => /^0\d{9}$/.test(phone) ? phone.slice(0, 3) + "-" + phone.slice(3, 6) + "-" + phone.slice(6) : phone;
+// The dashes also stop Google Sheets from reading the phone as a number and dropping its first 0.
+const showPhone = phone => String(phone ?? "").replace(/^(02)(\d{3})(\d{4})$/, "$1-$2-$3").replace(/^(0\d{2})(\d{3})(\d{3,4})$/, "$1-$2-$3");
 byId("edit").onclick = () => { if (closed()) return showClosed(); showForm(); top("title"); };
 
 /* ---------- Sign-in ---------- */
@@ -254,10 +359,11 @@ async function signIn() {
 byId("login").onclick = byId("switch").onclick = signIn;
 
 onAuthStateChanged(auth, async user => {
+  clearTimeout(window.slowLoad);
   const now = ++visit;
   stopList?.();
   stopList = undefined;
-  me = mine = null;
+  me = mine = cv = null;
   people = [];
   filter = "";
   for (const id of ["people", "departments"]) byId(id).replaceChildren();
@@ -348,6 +454,7 @@ function renderList() {
         el("span", {}, ranks(person).map((name, i) => (i + 1) + ". " + name).join("  "))),
       el("dl", {}, ...details(person), el("dt", {}, "Sent"), el("dd", {}, time.format(sent(person)))));
     card.dataset.email = person.email;
+    if (person.cvParts) card.append(el("button", { type: "button", className: "secondary", onclick: event => downloadCv(person, event.target) }, "Download CV"));
     // Only https links become clickable.
     if (/^https:\/\//.test(person.portfolio || "")) [...card.querySelectorAll("dd")].find(dd => dd.textContent === person.portfolio)
       ?.replaceChildren(el("a", { href: person.portfolio, target: "_blank", rel: "noopener noreferrer" }, person.portfolio));
@@ -356,17 +463,32 @@ function renderList() {
   if (!list.length) byId("people").append(el("p", { className: "card" }, people.length ? "Nobody has chosen " + filter + " yet." : "No applications yet."));
 }
 
+function saveFile(blob, name) {
+  const url = URL.createObjectURL(blob);
+  el("a", { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+// The file comes from an applicant, so it is only ever saved, never opened inside this site.
+async function downloadCv(person, button) {
+  button.disabled = true;
+  button.textContent = "Downloading…";
+  try {
+    const parts = await Promise.all(Array.from({ length: person.cvParts }, (_, i) => getDoc(doc(applications, person.email, "cv", String(i)))));
+    if (parts.some(part => !part.exists())) throw new Error("missing part");
+    saveFile(new Blob(parts.map(part => part.data().data.toUint8Array()), { type: "application/pdf" }),
+      "CV - " + person.fullName.replace(/[\\/:*?"<>|\p{Cc}]/gu, " ").trim() + ".pdf");
+    button.textContent = "Download CV";
+  } catch { button.textContent = "Download failed. Try again"; }
+  button.disabled = false;
+}
+
 // A cell that starts with = + - @ would run as a formula in a spreadsheet, so it gets a leading apostrophe.
 const cell = value => { const text = String(value ?? ""); return '"' + (/^[=+\-@\t\r]/.test(text) ? "'" : "") + text.replaceAll('"', '""') + '"'; };
 function csv() {
-  const head = ["Sent", "Email", ...QUESTIONS.map(q => q.label)];
-  const rows = people.map(p => [time.format(sent(p)), p.email, ...QUESTIONS.map(q => q.id === "phone" ? showPhone(p.phone) : p[q.id])]);
+  const head = ["Sent", "Email", ...QUESTIONS.map(q => q.label), "CV"];
+  const rows = people.map(p => [time.format(sent(p)), p.email, ...QUESTIONS.map(q => q.id === "phone" ? showPhone(p.phone) : p[q.id]), p.cvName]);
   return "\ufeff" + [head, ...rows].map(row => row.map(cell).join(",")).join("\r\n");
 }
-byId("download").onclick = () => {
-  const url = URL.createObjectURL(new Blob([csv()], { type: "text/csv;charset=utf-8" }));
-  el("a", { href: url, download: "tubc-2027-head-applications.csv" }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-};
+byId("download").onclick = () => saveFile(new Blob([csv()], { type: "text/csv;charset=utf-8" }), "tubc-2027-head-applications.csv");
 
 buildForm();

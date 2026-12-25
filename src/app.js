@@ -93,7 +93,7 @@ function toast(msg){ const t=document.createElement("div"); t.className="toast";
 const fail = e => { console.error(e); toast(e && e.code==="permission-denied" ? "You don't have permission to change that." : "Couldn't save. Check your connection."); };
 
 // ---------- auto-update: reload when a newer version is deployed ----------
-const BUILD="b20261224a";
+const BUILD="b20261225a";
 async function checkUpdate(){ try{ const t=await (await fetch(location.pathname+"?u="+Date.now(),{cache:"no-store"})).text(); const b=(t.match(/const BUILD="([^"]+)"/)||[])[1]; if(b && b!==BUILD && !sessionStorage.getItem("upd-"+b)){ sessionStorage.setItem("upd-"+b,"1"); location.replace(location.pathname+"?v="+b+location.hash); } }catch{} }
 checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); });
 const isAdmin = () => me?.role==="admin";
@@ -227,7 +227,7 @@ $("seed").onclick = async ()=>{ const b=writeBatch(db); SEED.forEach(t=>b.set(do
 const MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
 let cm=(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1);})();
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-const chip=(t,withRange)=>`<button type="button" style="--dc:${tcol(t)}" class="chip2 ${t.status}${t.due<today&&t.status!=="dn"?" late":""}${canEdit(t)?" cand":""}" data-task="${t.id}" title="${esc(t.title)} · ${esc(t.owner)}">${esc(t.title)}${withRange&&spans(t)?` <small>${rng(t.start,t.due)}</small>`:""}</button>`;
+const chip=(t,withRange)=>`<button type="button" style="--dc:${tcol(t)}" class="chip2 ${esc(t.status)}${t.due<today&&t.status!=="dn"?" late":""}${canEdit(t)?" cand":""}" data-task="${esc(t.id)}" title="${esc(t.title)} · ${esc(t.owner)}">${esc(t.title)}${withRange&&spans(t)?` <small>${rng(t.start,t.due)}</small>`:""}</button>`;
 function renderCal(){
   if(!$("cal")) return; fillGDept();
   const owners=[...new Set(tasks.flatMap(t=>toks(t.owner)))].sort(); if(f.own&&!owners.includes(f.own)) owners.push(f.own);
@@ -256,7 +256,7 @@ function renderCal(){
       if(it.ev){ const e=it.ev, adm=isAdmin();
         bars+=`<div class="evb${cls}${adm?" cane":""}" data-ev="${esc(e.id)}" style="${pos};--ec:${EVC[e.color]||EVC.grey}" title="${esc(e.title)} · ${rng(e.start,e.end)}${e.note?" · "+esc(e.note):""}">${esc(e.title)}${adm&&it.e<=we?'<span class="rsz" aria-hidden="true"></span>':""}</div>`; }
       else { const t=it.t, ed=canEdit(t);
-        bars+=`<button type="button" class="chip2 tbar ${t.status}${t.due<today&&t.status!=="dn"?" late":""}${ed?" cand":""}${cls}" data-task="${t.id}" style="${pos};--dc:${tcol(t)}" title="${esc(t.title)} · ${rng(t.start,t.due)} · ${esc(t.owner)}">${esc(t.title)}${ed&&it.e<=we?'<span class="rsz" aria-hidden="true"></span>':""}</button>`; } });
+        bars+=`<button type="button" class="chip2 tbar ${esc(t.status)}${t.due<today&&t.status!=="dn"?" late":""}${ed?" cand":""}${cls}" data-task="${esc(t.id)}" style="${pos};--dc:${tcol(t)}" title="${esc(t.title)} · ${rng(t.start,t.due)} · ${esc(t.owner)}">${esc(t.title)}${ed&&it.e<=we?'<span class="rsz" aria-hidden="true"></span>':""}</button>`; } });
     html+=`<div class="wk" style="grid-template-rows:28px${L?` repeat(${L},24px)`:""} minmax(56px,1fr)">${cells}${nums}${bars}${chips}</div>`; }
   $("cal").innerHTML=html;
   // Agenda (phones): events first, then each day; a multi-day task is listed once, on its first day in this month.
@@ -676,7 +676,7 @@ function renderMine(){ if(!$("mlist")||!me) return;
     $("phnow").innerHTML=`<b>Now: ${PH[pn][0]}</b><span>${PH[pn][1]} · ${d} of ${ts.length} done</span><i>${phOpen?"Hide phases":"All phases"}</i>`; }
   $("phnow").setAttribute("aria-expanded",phOpen); $("line").hidden=!phOpen;
   if(phOpen) animBars($("line"));
-  const item=(t,inPh)=>`<li class="mi ${t.status}${jd(t.id)}" style="--dc:${tcol(t)}"><button type="button" class="mt" data-task="${t.id}"><span class="md">${t.due?when(t):"—"}${relDue(t)}</span><span class="mtt"${canEdit(t)?' title="Double-click to rename"':""}>${esc(t.title)}</span><span class="mo">${pills(t,{dept:all?null:cur,ph:!inPh})}</span>${extras(t)}</button><select class="st ${t.status}" data-st="${t.id}" aria-label="Status"${canTask(t)?"":" disabled"}>${Object.entries(ST).map(([v,l])=>`<option value="${v}"${v===t.status?" selected":""}>${l}</option>`).join("")}</select></li>`;
+  const item=(t,inPh)=>`<li class="mi ${esc(t.status)}${jd(t.id)}" style="--dc:${tcol(t)}"><button type="button" class="mt" data-task="${esc(t.id)}"><span class="md">${t.due?when(t):"—"}${relDue(t)}</span><span class="mtt"${canEdit(t)?' title="Double-click to rename"':""}>${esc(t.title)}</span><span class="mo">${pills(t,{dept:all?null:cur,ph:!inPh})}</span>${extras(t)}</button><select class="st ${esc(t.status)}" data-st="${esc(t.id)}" aria-label="Status"${canTask(t)?"":" disabled"}>${Object.entries(ST).map(([v,l])=>`<option value="${v}"${v===t.status?" selected":""}>${l}</option>`).join("")}</select></li>`;
   const MFOLD=3, more=(k,n,closed)=>`<li class="mmw"><button type="button" class="mmore" data-mmore="${k}" aria-expanded="${!closed}">${closed?`Show ${n-MFOLD} more`:"Show less"}</button></li>`;
   // every list shows its first 3 tasks until "Show more"
   const flat=(k,l,a)=>{ if(!a.length) return ""; const fold=a.length>MFOLD+1, closed=fold&&!mOpen.has(k);
@@ -770,7 +770,7 @@ function fmtComment(txt){ let h=esc(txt); const names=Object.values(people).map(
   DEPTS.forEach(d=>{ h=h.replace(new RegExp("(^|[^\\w@>])(@"+reEsc(esc(d))+")(?![\\w-])","gi"),(m,a,b)=>`${a}<span class="at atd" style="--dc:${col(d)}">${b}</span>`); }); return h.replace(/\n/g,"<br>"); }
 function renderComments(id){ const L=comments.filter(c=>c.task===id).sort((a,b)=>(a.at?.seconds||9e12)-(b.at?.seconds||9e12));
   $("tcmc").textContent=L.length?String(L.length):"";
-  $("tcml").innerHTML=L.map(c=>`<li><button type="button" class="av avb" data-person="${esc(c.email)}" aria-label="View ${esc(c.by)}'s profile" style="--dc:${pcol(c.email)}">${esc(initials(c.by))}</button><div class="cmb"><header><b>${esc(c.by)}</b><time>${rel(c.at)}</time>${c.email===me.email||isAdmin()?`<button type="button" class="cdel" data-cmrm="${c.id}">Delete</button>`:""}</header>${fmtComment(c.text)}</div></li>`).join("")||'<li style="display:block;color:var(--mute);font-size:14px">No comments yet.</li>';
+  $("tcml").innerHTML=L.map(c=>`<li><button type="button" class="av avb" data-person="${esc(c.email)}" aria-label="View ${esc(c.by)}'s profile" style="--dc:${pcol(c.email)}">${esc(initials(c.by))}</button><div class="cmb"><header><b>${esc(c.by)}</b><time>${rel(c.at)}</time>${c.email===me.email||isAdmin()?`<button type="button" class="cdel" data-cmrm="${esc(c.id)}">Delete</button>`:""}</header>${fmtComment(c.text)}</div></li>`).join("")||'<li style="display:block;color:var(--mute);font-size:14px">No comments yet.</li>';
   const box=$("tcml"); box.scrollTop=box.scrollHeight; }
 let mq=null, mSel=0;
 const reEsc = x => x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
@@ -826,7 +826,7 @@ function renderOverview(){ if(!$("ogrid")||!me||!seeOverview()) return;
     const pc=T.length?Math.round(dn/T.length*100):0;
     return `<button type="button" class="oc" style="--dc:${col(d)}" data-ogo="${esc(d)}"><div class="otop"><div><h3>${esc(d)}</h3><div class="hn2">${d==="PVP"?"Puripat, Sattam, Krang":esc(hs||"Heads TBC")}</div></div><span class="orw${pc===100?" full":""}" role="img" aria-label="${pc}% done"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="otr" cx="22" cy="22" r="18" pathLength="100"/><circle class="orc" cx="22" cy="22" r="18" pathLength="100" data-ring="${pc}" data-rk="r-${esc(d)}"/></svg><b data-n="${pc}" data-k="ov-r-${esc(d)}" data-suf="%">${pc}%</b></span></div><div class="ost"><span>${dn}/${T.length} done</span>${lt?`<span class="bad">${lt} overdue</span>`:""}</div>${nx?`<div class="onext">Next: <b>${fmt(nx.due)}</b> ${esc(nx.title)}</div>`:`<div class="onext" style="color:var(--mute)">${T.length?"Nothing open 🎉":"No tasks yet"}</div>`}</button>`; }).join("");
   animBars($("ogrid")); animRings($("ogrid")); countUp($("ogrid"));
-  const li=(t,cls)=>`<li class="${cls}"><button type="button" data-task="${t.id}"><span class="d">${fmt(t.due)}</span><span>${esc(t.title)}</span><span>${ownHtml(t.owner)}</span></button></li>`;
+  const li=(t,cls)=>`<li class="${cls}"><button type="button" data-task="${esc(t.id)}"><span class="d">${fmt(t.due)}</span><span>${esc(t.title)}</span><span>${ownHtml(t.owner)}</span></button></li>`;
   $("olate").innerHTML=late.slice(0,12).map(t=>li(t,"late")).join("")||'<li style="color:var(--mute);font-size:14px">Nothing overdue. 🎉</li>';
   $("oweek").innerHTML=week.slice(0,12).map(t=>li(t,"")).join("")||'<li style="color:var(--mute);font-size:14px">Nothing due this week.</li>';
   const fin=[];
@@ -842,7 +842,7 @@ function renderSponsors(){ if(!$("board")||!me||!seeSpons()) return; const ed=ca
   const sa=sum(["yes","docs"]), sp=sum(["lead","meet","prop"]), sn=sponsors.filter(s=>s.stage!=="no").length;
   $("ssum").innerHTML=`<div class="kpi"><b data-n="${sa}" data-k="sp-yes">${thb(sa)}</b><span>THB agreed</span></div><div class="kpi"><b data-n="${sp}" data-k="sp-pipe">${thb(sp)}</b><span>THB in the pipeline</span></div><div class="kpi"><b data-n="${sn}" data-k="sp-n">${sn}</b><span>active sponsors</span></div>`; countUp($("ssum"));
   $("board").innerHTML=SSTAGE.map(([k,l])=>{ const L=sponsors.filter(s=>(s.stage||"lead")===k).sort((a,b)=>(a.next||"9999").localeCompare(b.next||"9999"));
-    return `<section class="col ${k}" data-sst="${k}"><h3>${l}<span>${L.length}${L.length&&sum([k])?" · "+thb(sum([k])):""}</span></h3>${L.map(s=>`<button type="button" class="sc" data-sp="${s.id}"${ed?' draggable="true"':""}><b>${esc(s.name)}</b>${s.amount?`<span class="amt">${thb(s.amount)} THB</span> `:""}${s.pkg?`<span>${esc(s.pkg)}</span>`:""}${s.owner?`<small>Ours: ${esc(s.owner)}</small>`:""}${s.next&&!["docs","no"].includes(k)?`<small class="${s.next<td?"late":""}">Next step by ${fmt(s.next)}</small>`:""}</button>`).join("")}${ed&&k==="lead"?'<button type="button" class="addb" id="sadd">+ Add sponsor</button>':""}</section>`; }).join(""); }
+    return `<section class="col ${k}" data-sst="${k}"><h3>${l}<span>${L.length}${L.length&&sum([k])?" · "+thb(sum([k])):""}</span></h3>${L.map(s=>`<button type="button" class="sc" data-sp="${esc(s.id)}"${ed?' draggable="true"':""}><b>${esc(s.name)}</b>${s.amount?`<span class="amt">${thb(s.amount)} THB</span> `:""}${s.pkg?`<span>${esc(s.pkg)}</span>`:""}${s.owner?`<small>Ours: ${esc(s.owner)}</small>`:""}${s.next&&!["docs","no"].includes(k)?`<small class="${s.next<td?"late":""}">Next step by ${fmt(s.next)}</small>`:""}</button>`).join("")}${ed&&k==="lead"?'<button type="button" class="addb" id="sadd">+ Add sponsor</button>':""}</section>`; }).join(""); }
 function openSponsor(id){ const s=id?sponsors.find(x=>x.id===id):null; curS=s?s.id:null; const ed=canSpons();
   $("sdt").textContent=s?s.name:"New sponsor"; $("sst").innerHTML=SSTAGE.map(([k,l])=>`<option value="${k}"${(s?.stage||"lead")===k?" selected":""}>${l}</option>`).join("");
   $("sn").value=s?.name||""; $("sam").value=s?.amount||""; $("spk").value=s?.pkg||""; $("snx").value=s?.next||""; $("sow").value=s?.owner||(s?"":me.name); $("sct").value=s?.contact||""; $("sno").value=s?.note||"";
@@ -955,7 +955,7 @@ function runSearch(){ const q=$("qki").value.trim().toLowerCase(); const td=iso(
   if(!q) qkRes=qkRes.filter(t=>t.status!=="dn").slice(0,8);
   qkSel=0; paintSearch(q); }
 function paintSearch(q){ q=q??$("qki").value.trim().toLowerCase(); const td=iso(new Date());
-  $("qkl").innerHTML=qkRes.length?qkRes.map((t,i)=>`<li role="option" data-qk="${t.id}" class="${i===qkSel?"on":""}" aria-selected="${i===qkSel}" style="--dc:${tcol(t)}"><span class="d"${t.due&&t.due<td&&t.status!=="dn"?' style="color:var(--red);font-weight:700"':""}>${t.due?fmt(t.due):"—"}</span><span class="t">${hl(t.title||"",q)}</span><span class="s">${esc(ST[t.status]||"")}</span></li>`).join(""):`<li class="none">${q?"No tasks match “"+esc(q)+"”.":"No open tasks."}</li>`;
+  $("qkl").innerHTML=qkRes.length?qkRes.map((t,i)=>`<li role="option" data-qk="${esc(t.id)}" class="${i===qkSel?"on":""}" aria-selected="${i===qkSel}" style="--dc:${tcol(t)}"><span class="d"${t.due&&t.due<td&&t.status!=="dn"?' style="color:var(--red);font-weight:700"':""}>${t.due?fmt(t.due):"—"}</span><span class="t">${hl(t.title||"",q)}</span><span class="s">${esc(ST[t.status]||"")}</span></li>`).join(""):`<li class="none">${q?"No tasks match “"+esc(q)+"”.":"No open tasks."}</li>`;
   $("qkl").querySelector("li.on")?.scrollIntoView({block:"nearest"}); }
 $("qki").addEventListener("input",runSearch);
 $("qki").addEventListener("keydown",e=>{ if(e.key==="ArrowDown"){ e.preventDefault(); qkSel=Math.min(qkSel+1,qkRes.length-1); paintSearch(); } else if(e.key==="ArrowUp"){ e.preventDefault(); qkSel=Math.max(qkSel-1,0); paintSearch(); } else if(e.key==="Enter"){ e.preventDefault(); const t=qkRes[qkSel]; if(t){ closeSearch(); openTask(t.id); } } });
