@@ -26,8 +26,8 @@ const QUESTIONS = [
   { id: "phone", label: "Phone number", required: true, max: 20, type: "tel", autocomplete: "tel" },
   { id: "lineId", label: "LINE ID", required: true, max: 50 },
   { id: "rank1", label: "Department Rank 1", hint: "Your first choice", required: true, choice: true },
-  { id: "rank2", label: "Department Rank 2", hint: "Your second choice", required: true, choice: true },
-  { id: "rank3", label: "Department Rank 3", hint: "Your third choice", required: true, choice: true },
+  { id: "rank2", label: "Department Rank 2", hint: "Optional. Your second choice", choice: true },
+  { id: "rank3", label: "Department Rank 3", hint: "Optional. Your third choice", choice: true },
   { id: "reason", label: "Why do you want to be head of your desired department of TUBC 2027?", hint: "Optional", max: 2000, long: true },
   { id: "portfolio", label: "Portfolio", hint: "Optional, for Creative applicants only. Paste a link (Google Drive, Canva, Behance…) and make sure anyone with the link can view it.", max: 500, type: "url" }
 ];
@@ -182,7 +182,8 @@ function problem(id, data) {
   if (q.required && !data[id]) return q.choice ? "Choose a department." : "This is a required question.";
   if (id === "fullName" && !data[id].includes(" ")) return "Enter your first name and last name.";
   if (id === "phone" && !/^(0\d{8,9}|\+\d{8,15})$/.test(data[id])) return "Enter a phone number like 081 234 5678.";
-  if (q.choice && RANKS.some(other => other !== id && data[other] === data[id])) return "Choose a different department for each rank.";
+  if (id === "rank2" && !data.rank2 && data.rank3) return "Choose Rank 2 first, or clear Rank 3.";
+  if (q.choice && data[id] && RANKS.some(other => other !== id && data[other] === data[id])) return "Choose a different department for each rank.";
   if (id === "portfolio" && data[id]) {
     let host = "";
     try { const url = new URL(data[id]); if (url.protocol === "https:") host = url.hostname; } catch { /* shown below */ }
@@ -451,7 +452,7 @@ function renderList() {
   byId("people").replaceChildren(...list.map(person => {
     const card = el("details", { className: "card person", open: open.has(person.email) },
       el("summary", {}, el("strong", {}, person.fullName + " (" + person.nickname + ")"),
-        el("span", {}, ranks(person).map((name, i) => (i + 1) + ". " + name).join("  "))),
+        el("span", {}, ranks(person).map((name, i) => name && (i + 1) + ". " + name).filter(Boolean).join("  "))),
       el("dl", {}, ...details(person), el("dt", {}, "Sent"), el("dd", {}, time.format(sent(person)))));
     card.dataset.email = person.email;
     if (person.cvParts) card.append(el("button", { type: "button", className: "secondary", onclick: event => downloadCv(person, event.target) }, "Download CV"));

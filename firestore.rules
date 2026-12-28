@@ -91,8 +91,8 @@ service cloud.firestore {
         && d.email == email()
         && textUpTo(d.fullName, 100) && textUpTo(d.nickname, 50) && textUpTo(d.lineId, 50)
         && d.phone is string && d.phone.matches('^[+]?[0-9]{8,15}$')
-        && d.rank1 in headDepts() && d.rank2 in headDepts() && d.rank3 in headDepts()
-        && d.rank1 != d.rank2 && d.rank1 != d.rank3 && d.rank2 != d.rank3
+        && d.rank1 in headDepts() && (d.rank2 == '' || d.rank2 in headDepts()) && (d.rank3 == '' || d.rank3 in headDepts())
+        && d.rank1 != d.rank2 && d.rank1 != d.rank3 && (d.rank2 != d.rank3 || d.rank2 == '')
         && d.reason is string && d.reason.size() <= 2000
         && (d.portfolio == '' || (textUpTo(d.portfolio, 500) && d.portfolio.matches('^https://[^ ]+$')
           && 'Creative' in [d.rank1, d.rank2, d.rank3]))

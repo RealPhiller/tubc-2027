@@ -97,6 +97,7 @@ Rules validate field names and sizes on writes; when you add a field to a collec
 - Separate page, not built by `tools/build.mjs`. Edit the files directly and raise `?v=` in `apply/index.html` when `apply.js` or `apply.css` changes.
 - `headApplications/{lowercase email}`: one per `@tbs.tu.ac.th` account. The person can read and edit their own until the deadline; only admins can list them.
 - The deadline, department list, TBS domain and text limits are in **both** `apply/apply.js` and `firestore.rules`. The dates in the text are in `apply/index.html`. Change them together and publish the rules first.
+- Only Rank 1 is required. Rank 2 and Rank 3 are saved as `''` when empty, in the form and in the rules.
 - Optional CV: one PDF up to 4 MB, kept in Firestore (Storage needs the paid plan) as `headApplications/{email}/cv/0` to `4`, 900,000 bytes each. `cvName` and `cvParts` on the application say what is there; both are saved in one transaction. **Deleting an application in the console does not delete its `cv` parts**, so delete those too.
 - `Competition` can be chosen here but is not a department in the tracker's `SLOTS`.
 - The page never signs anyone out, because the tracker shares the same sign-in.
