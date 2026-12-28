@@ -44,6 +44,7 @@ const time = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", day: "
 let me = null;      // signed-in person: { email, admin, tbs }
 let mine = null;    // their saved application
 let people = [];    // admin only
+let editing = null; // admin only: the other person's application that is open in the form
 let filter = "";
 let sending = false;
 let base = "";      // the sent version that the answers in the form started from
@@ -51,6 +52,9 @@ let cv = null;        // a CV chosen but not sent yet: { name, bytes }
 let cvRemoved = false; // the CV already sent should be taken off
 let stopList;
 let visit = 0;
+// The application in the form: the one an admin is editing, or the signed-in person's own.
+const formEmail = () => editing ? editing.email : me?.email;
+const formSaved = () => editing || mine;
 
 // Builds an element. Text is always set as text, never as HTML, because applicants type it.
 function el(tag, props = {}, ...children) {
@@ -90,7 +94,7 @@ function buildForm() {
     el("div", { className: "send" },
       el("p", { className: "error send-error", id: "send-error", role: "alert" }),
       el("button", { className: "primary", id: "send" }, "Submit"),
-      el("button", { type: "button", className: "link", id: "back", onclick: () => { clearDraft(); showDone(); } }, "Back without changing")),
+      el("button", { type: "button", className: "link", id: "back", onclick: () => { if (sending) return; clearDraft(); if (editing) openTab("list"); else showDone(); } }, "Back without changing")),
     el("p", { className: "privacy" }, "Only TUBC 2027 admins can see your answers and CV. We use them only to choose Heads of Department."));
 }
 
@@ -119,7 +123,7 @@ function cvCard() {
     el("p", { className: "error", id: "cv-error", role: "alert" }));
 }
 const megabytes = bytes => bytes < 1048576 ? Math.max(1, Math.round(bytes / 1024)) + " KB" : (bytes / 1048576).toFixed(1) + " MB";
-const sentCv = () => cvRemoved ? "" : mine?.cvName || "";
+const sentCv = () => cvRemoved ? "" : formSaved()?.cvName || "";
 function refreshCv(message = "") {
   const name = cv ? cv.name + " (" + megabytes(cv.bytes.length) + ")" : sentCv();
   byId("cv-name").textContent = name;
@@ -201,7 +205,7 @@ function showProblem(id, message) {
 const version = data => data ? JSON.stringify([...QUESTIONS.map(q => data[q.id] || ""), data.cvName || ""]) : "";
 
 // Unsent answers stay in this browser tab only, in case the phone reloads the page. A chosen file can't be kept.
-const draftKey = () => "tubc-head-application:" + me?.email;
+const draftKey = () => "tubc-head-application:" + formEmail();
 function saveDraft() {
   try { sessionStorage.setItem(draftKey(), JSON.stringify({ base, cvRemoved, cvChosen: cv?.name || "", ...Object.fromEntries(QUESTIONS.map(q => [q.id, field(q.id).value])) })); } catch { /* private mode */ }
 }
@@ -210,21 +214,27 @@ function clearDraft() { try { sessionStorage.removeItem(draftKey()); } catch { /
 
 function fillForm() {
   const draft = readDraft();
-  const from = draft || mine || {};
-  base = draft ? draft.base || "" : version(mine);
+  const saved = formSaved();
+  const from = draft || saved || {};
+  base = draft ? draft.base || "" : version(saved);
   for (const q of QUESTIONS) { field(q.id).value = from[q.id] || ""; showProblem(q.id, ""); }
   cv = null;
   cvRemoved = !!draft?.cvRemoved;
   refreshCv(draft?.cvChosen ? "The page reloaded, so please choose your CV again: " + draft.cvChosen : "");
   byId("send-error").textContent = "";
-  byId("email").textContent = me.email;
-  byId("send").textContent = mine ? "Save changes" : "Submit";
-  byId("back").hidden = !mine;
-  if (mine && base !== version(mine)) warnNewer();
+  byId("email").textContent = formEmail();
+  byId("send").textContent = saved ? "Save changes" : "Submit";
+  byId("back").hidden = !saved;
+  if (saved && base !== version(saved)) warnNewer();
   refreshForm();
 }
 // The same person sent other answers from another tab or phone after starting these.
 function warnNewer() {
+  if (editing) {
+    byId("send-error").textContent = "This application changed after you started editing. Saving will replace the newer answers. To keep them, choose \"Back without changing\".";
+    byId("send").textContent = "Replace the newer answers";
+    return;
+  }
   byId("send-error").textContent = "You already sent an application with different answers. Sending this one will replace it. To keep the one you sent, choose \"Back without changing\".";
   byId("send").textContent = "Replace my application";
   byId("back").hidden = false;
@@ -242,8 +252,8 @@ form.addEventListener("input", event => {
 
 form.addEventListener("submit", async event => {
   event.preventDefault();
-  if (sending || !me?.tbs) return;
-  if (closed()) return showClosed();
+  if (sending || !(me?.tbs || editing)) return;
+  if (closed() && !editing) return showClosed();
   const data = answers();
   let first = "";
   for (const q of QUESTIONS) {
@@ -260,7 +270,9 @@ form.addEventListener("submit", async event => {
   }
   const button = byId("send");
   let label = button.textContent;
-  const email = me.email;
+  const who = me.email;
+  const target = editing;
+  const email = formEmail();
   const file = cv;
   const removed = cvRemoved;
   let next;
@@ -272,10 +284,11 @@ form.addEventListener("submit", async event => {
     await runTransaction(db, async transaction => {
       const saved = await transaction.get(ref);
       const old = saved.exists() ? saved.data() : null;
+      if (target && !old) throw Object.assign(new Error("deleted"), { deleted: true });
       const parts = file ? Math.ceil(file.bytes.length / CV_PART) : removed ? 0 : old?.cvParts || 0;
       next = { ...data, cvName: file ? file.name : parts ? old.cvName : "", cvParts: parts };
       const sentVersion = version(old);
-      if (sentVersion && sentVersion !== version(mine) && sentVersion !== version(next)) throw Object.assign(new Error("newer"), { newer: old });
+      if (sentVersion && sentVersion !== version(formSaved()) && sentVersion !== version(next)) throw Object.assign(new Error("newer"), { newer: old });
       transaction.set(ref, { ...next, email, createdAt: old ? old.createdAt : serverTimestamp(), updatedAt: serverTimestamp() });
       if (!file && !removed) return;
       for (let i = 0; i < CV_PARTS; i++) {
@@ -284,28 +297,36 @@ form.addEventListener("submit", async event => {
         else transaction.delete(part);
       }
     });
-    if (me?.email !== email) return;
-    mine = { ...next, email };
+    if (me?.email !== who) return;
+    if (email === who) mine = { ...next, email };
     cv = null;
     clearDraft();
-    showDone();
+    if (target) showEdited(email, next.fullName);
+    else showDone();
   } catch (error) {
-    if (closed()) return showClosed();
+    if (me?.email !== who) return;
+    if (closed() && !target) return showClosed();
+    if (error.deleted) {
+      byId("send-error").textContent = "This application has been deleted, so your changes were not saved.";
+      return;
+    }
     if (error.newer) {
-      if (me?.email !== email) return;
-      mine = error.newer;
+      if (target) editing = error.newer;
+      else mine = error.newer;
       refreshCv();
       warnNewer();
       label = button.textContent;
       return;
     }
-    byId("send-error").textContent = error.code === "permission-denied"
+    byId("send-error").textContent = target
+      ? "Your changes were not saved. " + (error.code === "permission-denied" ? "Reload the page and try again." : "Check your internet connection and try again.")
+      : error.code === "permission-denied"
       ? "Your application was not sent. Reload the page and try again. Your answers are still here."
       : "Your application was not sent. Check your internet connection and try again. Your answers are still here.";
   } finally {
     sending = false;
     button.disabled = false;
-    button.textContent = label;
+    if (button.textContent === "Sending…") button.textContent = label; // unless the form now shows something else
   }
 });
 
@@ -364,7 +385,8 @@ onAuthStateChanged(auth, async user => {
   const now = ++visit;
   stopList?.();
   stopList = undefined;
-  me = mine = cv = null;
+  me = mine = cv = editing = null;
+  showEditing();
   people = [];
   filter = "";
   for (const id of ["people", "departments"]) byId(id).replaceChildren();
@@ -398,18 +420,22 @@ onAuthStateChanged(auth, async user => {
   if (now !== visit) return;
   me = { email, admin, tbs };
   mine = saved;
-  if (!tbs) {
-    gateText.replaceChildren("You're signed in as ", el("b", {}, email), ". Only TBS accounts ending in ", el("b", {}, "@" + DOMAIN), " can apply.");
-    show("gate");
-  } else if (mine && !(readDraft() && !closed())) showDone();
-  else if (closed()) showClosed();
-  else showForm();
+  showMine();
   if (admin) {
     byId("tabs").hidden = false;
     startList();
     openTab("list");
   }
 });
+// The signed-in person's own part of the page.
+function showMine() {
+  if (!me.tbs) {
+    byId("gate-text").replaceChildren("You're signed in as ", el("b", {}, me.email), ". Only TBS accounts ending in ", el("b", {}, "@" + DOMAIN), " can apply.");
+    show("gate");
+  } else if (mine && !(readDraft() && !closed())) showDone();
+  else if (closed()) showClosed();
+  else showForm();
+}
 // After the deadline, signing in still lets applicants see their answers.
 function showClosedGate() {
   show("gate");
@@ -421,11 +447,40 @@ function showClosedGate() {
 
 /* ---------- Admin ---------- */
 function openTab(name) {
+  if (sending) return;
+  if (editing) {
+    editing = null;
+    showEditing();
+    showMine();
+  }
+  byId("edited").textContent = "";
   byId("admin").hidden = name !== "list";
   byId("public").hidden = name === "list";
   for (const button of document.querySelectorAll("[data-tab]")) button.setAttribute("aria-pressed", String(button.dataset.tab === name));
 }
 for (const button of document.querySelectorAll("[data-tab]")) button.onclick = () => openTab(button.dataset.tab);
+
+// Admins edit with the same form and checks as applicants, also after the deadline. Unsaved changes stay in this tab.
+function editPerson(person) {
+  openTab("form");
+  editing = person;
+  showEditing();
+  showForm();
+  for (const button of document.querySelectorAll("[data-tab]")) button.setAttribute("aria-pressed", "false");
+  top("editing-title");
+}
+function showEditing() {
+  byId("editing").hidden = !editing;
+  byId("own").hidden = !!editing;
+  byId("editing-title").textContent = editing ? "Editing " + editing.fullName + "'s application" : "";
+}
+function showEdited(email, name) {
+  sending = false;
+  openTab("list");
+  byId("edited").textContent = "Saved your changes to " + name + "'s application.";
+  const card = [...byId("people").children].find(node => node.dataset.email === email);
+  if (card) { card.open = true; card.scrollIntoView({ block: "center" }); }
+}
 
 function startList() {
   byId("total").textContent = "Loading…";
@@ -455,7 +510,9 @@ function renderList() {
         el("span", {}, ranks(person).map((name, i) => name && (i + 1) + ". " + name).filter(Boolean).join("  "))),
       el("dl", {}, ...details(person), el("dt", {}, "Sent"), el("dd", {}, time.format(sent(person)))));
     card.dataset.email = person.email;
-    if (person.cvParts) card.append(el("button", { type: "button", className: "secondary", onclick: event => downloadCv(person, event.target) }, "Download CV"));
+    card.append(el("div", { className: "file-buttons" },
+      el("button", { type: "button", className: "secondary", onclick: () => editPerson(person) }, "Edit"),
+      person.cvParts ? el("button", { type: "button", className: "secondary", onclick: event => downloadCv(person, event.target) }, "Download CV") : null));
     // Only https links become clickable.
     if (/^https:\/\//.test(person.portfolio || "")) [...card.querySelectorAll("dd")].find(dd => dd.textContent === person.portfolio)
       ?.replaceChildren(el("a", { href: person.portfolio, target: "_blank", rel: "noopener noreferrer" }, person.portfolio));

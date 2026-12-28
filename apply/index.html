@@ -12,10 +12,10 @@
   <link rel="stylesheet" href="../assets.css?v=1">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./apply.css?v=2">
+  <link rel="stylesheet" href="./apply.css?v=3">
   <!-- If the sign-in library is blocked or never arrives, apply.js can't run, so this says so instead of "Loading…" for ever. -->
   <script>function cantLoad(){var p=document.getElementById("loading");if(p&&!p.hidden)p.textContent="This page couldn't load. Check your internet connection, then reload. If it still doesn't work, open this page in Safari or Chrome.";}window.slowLoad=setTimeout(cantLoad,15000);</script>
-  <script type="module" src="./apply.js?v=3" onerror="cantLoad()"></script>
+  <script type="module" src="./apply.js?v=4" onerror="cantLoad()"></script>
 </head>
 <body>
   <main>
@@ -26,7 +26,11 @@
     </nav>
 
     <div id="public">
-      <section class="card title">
+      <section id="editing" class="card title" hidden>
+        <h1 id="editing-title" tabindex="-1"></h1>
+        <p>Change any answer or the CV, then save. Your changes replace what the applicant sent, and they aren't told about it.</p>
+      </section>
+      <section id="own" class="card title">
         <h1 id="title" tabindex="-1">Head of Department Application</h1>
         <div id="intro">
           <p>Help us lead TUBC 2027! We are recruiting our Heads of Department. It takes about 3 minutes.</p>
@@ -77,6 +81,7 @@
         <button type="button" id="download" class="secondary" disabled>Download for Google Sheets</button>
       </section>
       <div id="departments" class="departments" role="group" aria-label="Filter by department"></div>
+      <p id="edited" class="notice" role="status"></p>
       <div id="people"></div>
     </div>
 

@@ -71,6 +71,8 @@ button[aria-pressed="true"] { background: var(--red); border-color: var(--red); 
 .departments button { display: grid; padding: .5rem .75rem; text-align: left; line-height: 1.35; }
 .departments small { font-weight: 400; }
 .person { padding-block: .5rem; }
+.person .file-buttons { margin: 0 0 .75rem; }
+#edited:empty { display: none; }
 .person summary { color: inherit; }
 .person summary strong { font-size: 1.0625rem; }
 .person summary span { display: block; color: var(--muted); font-weight: 400; font-size: .9375rem; }
