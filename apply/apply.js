@@ -482,6 +482,28 @@ function showEdited(email, name) {
   if (card) { card.open = true; card.scrollIntoView({ block: "center" }); }
 }
 
+// Deletes the application and every CV part together, so no file is left behind.
+async function deletePerson(person, button) {
+  const who = me.email;
+  if (!confirm("Delete " + person.fullName + "'s application" + (person.cvParts ? " and CV" : "") + "? This can't be undone.")) return;
+  button.disabled = true;
+  button.textContent = "Deleting…";
+  byId("edited").textContent = "";
+  try {
+    await runTransaction(db, async transaction => {
+      transaction.delete(doc(applications, person.email));
+      for (let i = 0; i < CV_PARTS; i++) transaction.delete(doc(applications, person.email, "cv", String(i)));
+    });
+    if (me?.email !== who) return;
+    if (person.email === who) { mine = null; showMine(); }
+    byId("edited").textContent = "Deleted " + person.fullName + "'s application.";
+    byId("edited").scrollIntoView({ block: "center" });
+  } catch {
+    button.disabled = false;
+    button.textContent = "Delete failed. Try again";
+  }
+}
+
 function startList() {
   byId("total").textContent = "Loading…";
   byId("download").disabled = true;
@@ -512,7 +534,8 @@ function renderList() {
     card.dataset.email = person.email;
     card.append(el("div", { className: "file-buttons" },
       el("button", { type: "button", className: "secondary", onclick: () => editPerson(person) }, "Edit"),
-      person.cvParts ? el("button", { type: "button", className: "secondary", onclick: event => downloadCv(person, event.target) }, "Download CV") : null));
+      person.cvParts ? el("button", { type: "button", className: "secondary", onclick: event => downloadCv(person, event.target) }, "Download CV") : null,
+      el("button", { type: "button", className: "link delete", onclick: event => deletePerson(person, event.target) }, "Delete")));
     // Only https links become clickable.
     if (/^https:\/\//.test(person.portfolio || "")) [...card.querySelectorAll("dd")].find(dd => dd.textContent === person.portfolio)
       ?.replaceChildren(el("a", { href: person.portfolio, target: "_blank", rel: "noopener noreferrer" }, person.portfolio));

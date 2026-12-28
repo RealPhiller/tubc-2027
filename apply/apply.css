@@ -72,6 +72,7 @@ button[aria-pressed="true"] { background: var(--red); border-color: var(--red); 
 .departments small { font-weight: 400; }
 .person { padding-block: .5rem; }
 .person .file-buttons { margin: 0 0 .75rem; }
+.person .delete { margin-left: auto; color: var(--error); }
 #edited:empty { display: none; }
 .person summary { color: inherit; }
 .person summary strong { font-size: 1.0625rem; }
